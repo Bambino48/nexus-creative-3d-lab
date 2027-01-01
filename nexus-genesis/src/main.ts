@@ -1,60 +1,159 @@
-import './style.css'
-import heroImg from './assets/hero.png'
-import typescriptLogo from './assets/typescript.svg'
-import viteLogo from './assets/vite.svg'
-import { setupCounter } from './counter.ts'
+import './style.css';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-<section id="center">
-  <div class="hero">
-    <img src="${heroImg}" class="base" width="170" height="179">
-    <img src="${typescriptLogo}" class="framework" alt="TypeScript logo"/>
-    <img src="${viteLogo}" class="vite" alt="Vite logo" />
-  </div>
-  <div>
-    <h1>Get started</h1>
-    <p>Edit <code>src/main.ts</code> and save to test <code>HMR</code></p>
-  </div>
-  <button id="counter" type="button" class="counter"></button>
-</section>
+import { GenesisEngine } from './core/GenesisEngine';
 
-<div class="ticks"></div>
+const app = document.querySelector<HTMLDivElement>('#app');
 
-<section id="next-steps">
-  <div id="docs">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#documentation-icon"></use></svg>
-    <h2>Documentation</h2>
-    <p>Your questions, answered</p>
-    <ul>
-      <li>
-        <a href="https://vite.dev/" target="_blank">
-          <img class="logo" src="${viteLogo}" alt="" />
-          Explore Vite
-        </a>
-      </li>
-      <li>
-        <a href="https://www.typescriptlang.org" target="_blank">
-          <img class="button-icon" src="${typescriptLogo}" alt="">
-          Learn more
-        </a>
-      </li>
-    </ul>
-  </div>
-  <div id="social">
-    <svg class="icon" role="presentation" aria-hidden="true"><use href="/icons.svg#social-icon"></use></svg>
-    <h2>Connect with us</h2>
-    <p>Join the Vite community</p>
-    <ul>
-      <li><a href="https://github.com/vitejs/vite" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#github-icon"></use></svg>GitHub</a></li>
-      <li><a href="https://chat.vite.dev/" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#discord-icon"></use></svg>Discord</a></li>
-      <li><a href="https://x.com/vite_js" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#x-icon"></use></svg>X.com</a></li>
-      <li><a href="https://bsky.app/profile/vite.dev" target="_blank"><svg class="button-icon" role="presentation" aria-hidden="true"><use href="/icons.svg#bluesky-icon"></use></svg>Bluesky</a></li>
-    </ul>
-  </div>
-</section>
+if (!app) {
+  throw new Error('Application container not found.');
+}
 
-<div class="ticks"></div>
-<section id="spacer"></section>
-`
+app.innerHTML = `
+  <main class="genesis-layout">
 
-setupCounter(document.querySelector<HTMLButtonElement>('#counter')!)
+    <header class="genesis-header">
+
+      <div class="brand">
+        <span class="brand-indicator"></span>
+
+        <div>
+          <span class="brand-name">
+            NEXUS GENESIS
+          </span>
+
+          <span class="brand-subtitle">
+            CREATIVE 3D LAB
+          </span>
+        </div>
+      </div>
+
+      <div
+        id="engine-status"
+        class="engine-status"
+        role="status"
+      >
+        INITIALIZING
+      </div>
+
+    </header>
+
+    <section
+      class="hero"
+      aria-labelledby="hero-title"
+    >
+
+      <div class="hero-content">
+
+        <p class="eyebrow">
+          PROJECT NEXUS 2027
+        </p>
+
+        <h1 id="hero-title">
+          The beginning
+          <span>of creation.</span>
+        </h1>
+
+        <p class="hero-description">
+          An experimental environment for interactive
+          three-dimensional experiences and
+          real-time graphics engineering.
+        </p>
+
+      </div>
+
+      <div class="viewport">
+
+        <div
+          id="scene-container"
+          class="scene-container"
+          role="img"
+          aria-label="Interactive three-dimensional wireframe sphere"
+        ></div>
+
+        <div
+          id="scene-fallback"
+          class="scene-fallback"
+          hidden
+        >
+          <h2>3D rendering unavailable</h2>
+
+          <p>
+            Your browser or graphics device could not
+            initialize the 3D engine.
+          </p>
+        </div>
+
+        <div class="viewport-label">
+          GENESIS CORE / 001
+        </div>
+
+      </div>
+
+      <p class="interaction-hint">
+        Drag to rotate the view · Scroll to zoom
+      </p>
+
+    </section>
+
+    <footer class="genesis-footer">
+
+      <span>PROJECT NEXUS 2027</span>
+
+      <span>ENGINEERING EXPERIMENT 001</span>
+
+    </footer>
+
+  </main>
+`;
+
+const container =
+  document.querySelector<HTMLElement>(
+    '#scene-container',
+  );
+
+const status =
+  document.querySelector<HTMLElement>(
+    '#engine-status',
+  );
+
+const fallback =
+  document.querySelector<HTMLElement>(
+    '#scene-fallback',
+  );
+
+if (!container || !status || !fallback) {
+  throw new Error('Required interface elements not found.');
+}
+
+let engine: GenesisEngine | null = null;
+
+try {
+  engine = new GenesisEngine(container);
+
+  engine.start();
+
+  status.textContent = 'ENGINE ONLINE';
+  status.dataset.state = 'online';
+} catch (error: unknown) {
+  engine?.dispose();
+  engine = null;
+
+  container.replaceChildren();
+  container.hidden = true;
+  fallback.hidden = false;
+
+  status.textContent = 'FALLBACK MODE';
+  status.dataset.state = 'offline';
+
+  console.error(
+    'Genesis engine initialization failed.',
+    error,
+  );
+}
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    engine?.dispose();
+    engine = null;
+  });
+}
