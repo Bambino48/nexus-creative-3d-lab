@@ -1,0 +1,24 @@
+# Creative 3D Lab - Formation
+
+- [ ] Module 01 - Vecteurs et transformations.
+- [ ] Module 02 - Interface Blender.
+- [ ] Module 03 - Modelisation.
+- [ ] Module 04 - Topologie et geometrie.
+- [ ] Module 05 - Materiaux PBR.
+- [ ] Module 06 - Textures et UV.
+- [ ] Module 07 - Eclairage.
+- [ ] Module 08 - Cameras.
+- [ ] Module 09 - Animation.
+- [ ] Module 10 - Export glTF et GLB.
+- [ ] Module 11 - Three.js fondamentaux.
+- [ ] Module 12 - Raycasting et interactions.
+- [ ] Module 13 - React Three Fiber.
+- [ ] Module 14 - Integration Angular.
+- [ ] Module 15 - GLSL.
+- [ ] Module 16 - Particules.
+- [ ] Module 17 - Post-processing.
+- [ ] Module 18 - Optimisation.
+- [ ] Module 19 - Accessibilite.
+- [ ] Module 20 - WebGPU experimental.
+- [ ] Module 21 - Creation d'un univers complet.
+- [ ] Module 22 - Publication et documentation.
