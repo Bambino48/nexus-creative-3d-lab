@@ -16,6 +16,10 @@ import { EnergyCore } from '../objects/EnergyCore';
 
 import { OrbitalSystem } from '../objects/OrbitalSystem';
 
+import { ParticleField } from '../objects/ParticleField';
+
+import { InteractionController } from '../interaction/InteractionController';
+
 export class GenesisEngine {
   private readonly container: HTMLElement;
 
@@ -30,6 +34,10 @@ export class GenesisEngine {
   private readonly energyCore: EnergyCore;
 
   private readonly orbitalSystem: OrbitalSystem;
+
+  private readonly particleField: ParticleField;
+
+  private readonly interactionController: InteractionController;
 
   private readonly resizeObserver: ResizeObserver;
 
@@ -116,10 +124,19 @@ export class GenesisEngine {
 
     this.orbitalSystem = new OrbitalSystem();
 
+    this.particleField = new ParticleField();
+
     this.scene.add(
       this.energyCore.group,
       this.orbitalSystem.group,
+      this.particleField.group,
     );
+
+    this.interactionController =
+      new InteractionController(
+        this.renderer.domElement,
+        this.camera,
+      );
 
     this.configureLighting();
 
@@ -233,7 +250,7 @@ export class GenesisEngine {
 
     this.controls.maxDistance =
       Math.max(
-        nextFittedDistance * 1.7,
+        nextFittedDistance * 1.35,
         this.controls.minDistance + 1,
       );
 
@@ -252,8 +269,7 @@ export class GenesisEngine {
 
     this.camera.far = Math.max(
       100,
-      this.controls.maxDistance +
-        radius * 2,
+      this.controls.maxDistance + 12,
     );
 
     this.camera.updateProjectionMatrix();
@@ -308,8 +324,11 @@ export class GenesisEngine {
       currentTime;
 
     const deltaTime = Math.min(
-      (currentTime - previousTime) /
-        1000,
+      Math.max(
+        (currentTime - previousTime) /
+          1000,
+        0,
+      ),
       0.05,
     );
 
@@ -318,6 +337,19 @@ export class GenesisEngine {
 
     const reducedMotion =
       this.motionPreference.matches;
+
+    this.controls.enableDamping =
+      !reducedMotion;
+
+    this.controls.update();
+
+    this.interactionController.update(
+      deltaTime,
+      reducedMotion,
+    );
+
+    const activation =
+      this.interactionController.getActivation();
 
     this.energyCore.update(
       deltaTime,
@@ -329,7 +361,36 @@ export class GenesisEngine {
       reducedMotion,
     );
 
-    this.controls.update();
+    const hoverIntensity =
+      this.interactionController.isHoveringCore()
+        ? 0.035
+        : 0;
+
+    const targetScale = reducedMotion
+      ? 1
+      : 1 +
+        hoverIntensity +
+        activation * 0.12;
+
+    const nextScale = reducedMotion
+      ? 1
+      : MathUtils.damp(
+          this.energyCore.group.scale.x,
+          targetScale,
+          8,
+          deltaTime,
+        );
+
+    this.energyCore.group.scale.setScalar(
+      nextScale,
+    );
+
+    this.particleField.update(
+      deltaTime,
+      reducedMotion,
+      this.interactionController.getPointer(),
+      activation,
+    );
 
     this.renderer.render(
       this.scene,
@@ -345,6 +406,8 @@ export class GenesisEngine {
   private readonly handleVisibilityChange =
     (): void => {
       if (document.hidden) {
+        this.interactionController.reset();
+
         this.stop();
 
         return;
@@ -352,6 +415,14 @@ export class GenesisEngine {
 
       this.start();
     };
+
+  public activateCore(): void {
+    if (this.disposed) {
+      return;
+    }
+
+    this.interactionController.activate();
+  }
 
   public start(): void {
     if (
@@ -402,7 +473,11 @@ export class GenesisEngine {
 
     this.resizeObserver.disconnect();
 
+    this.interactionController.dispose();
+
     this.controls.dispose();
+
+    this.particleField.dispose();
 
     this.orbitalSystem.dispose();
 

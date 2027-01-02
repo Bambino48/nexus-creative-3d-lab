@@ -4,6 +4,8 @@ import { GenesisEngine } from './core/GenesisEngine';
 
 import { OrbitalSystem } from './objects/OrbitalSystem';
 
+import { ParticleField } from './objects/ParticleField';
+
 const app =
   document.querySelector<HTMLDivElement>(
     '#app',
@@ -28,6 +30,7 @@ app.innerHTML = `
         ></span>
 
         <div>
+
           <span class="brand-name">
             NEXUS GENESIS
           </span>
@@ -35,6 +38,7 @@ app.innerHTML = `
           <span class="brand-subtitle">
             CREATIVE 3D LAB
           </span>
+
         </div>
 
       </div>
@@ -61,20 +65,20 @@ app.innerHTML = `
         </p>
 
         <h1 id="experience-title">
-          Orbital
-          <span>System.</span>
+          Quantum
+          <span>Field.</span>
         </h1>
 
         <p class="description">
-          A procedural energy system
-          combining orbital mechanics,
-          geometric structures and
-          real-time digital creation.
+          An interactive energy environment
+          combining orbital structures,
+          procedural particles and
+          responsive digital experiences.
         </p>
 
         <div class="experiment-label">
           <span>EXPERIMENT</span>
-          <strong>004</strong>
+          <strong>005</strong>
         </div>
 
       </div>
@@ -85,15 +89,15 @@ app.innerHTML = `
           class="viewport-header"
           aria-hidden="true"
         >
-          <span>ORBITAL VISUALIZATION</span>
-          <span>GEN / 04</span>
+          <span>QUANTUM VISUALIZATION</span>
+          <span>GEN / 05</span>
         </div>
 
         <div
           id="scene-container"
           class="scene-container"
           role="img"
-          aria-label="Three-dimensional energy core surrounded by three inclined orbital rings and animated satellites"
+          aria-label="Interactive three-dimensional energy core surrounded by orbital rings and luminous particles"
         ></div>
 
         <div
@@ -101,27 +105,31 @@ app.innerHTML = `
           class="scene-fallback"
           hidden
         >
-          <h2>3D rendering unavailable</h2>
+
+          <h2>
+            3D rendering unavailable
+          </h2>
 
           <p>
             Your browser or graphics device
             could not initialize the engine.
           </p>
+
         </div>
 
         <div class="viewport-footer">
-          Drag to orbit · Scroll to zoom
+          Drag to orbit · Scroll to zoom · Tap core
         </div>
 
       </div>
 
       <aside
         class="system-panel"
-        aria-label="Orbital system configuration"
+        aria-label="Quantum field configuration"
       >
 
         <p class="panel-title">
-          ORBITAL SYSTEM
+          QUANTUM SYSTEM
         </p>
 
         <div class="system-item">
@@ -130,35 +138,64 @@ app.innerHTML = `
         </div>
 
         <div class="system-item">
+
           <span>ORBITAL RINGS</span>
+
           <strong>
             ${String(
               OrbitalSystem.ORBIT_COUNT,
             ).padStart(2, '0')}
           </strong>
+
         </div>
 
         <div class="system-item">
+
           <span>ENERGY SATELLITES</span>
+
           <strong>
             ${OrbitalSystem.SATELLITE_COUNT}
           </strong>
+
         </div>
 
         <div class="system-item">
-          <span>ORBITAL SEGMENTS</span>
+
+          <span>FIELD PARTICLES</span>
+
           <strong>
-            ${OrbitalSystem.SEGMENT_COUNT}
+            ${ParticleField.TOTAL_COUNT}
           </strong>
+
         </div>
 
         <div class="system-divider"></div>
 
         <p class="panel-note">
-          Independent orbital planes.
-          Procedural trajectories.
-          Real-time GPU rendering.
+          Interactive energy field.
+          Procedural particles.
+          Responsive orbital dynamics.
         </p>
+
+        <div class="system-item">
+
+          <button
+            id="activate-core"
+            type="button"
+            disabled
+          >
+            Activate core
+          </button>
+
+          <span
+            id="interaction-status"
+            role="status"
+            aria-live="polite"
+          >
+            CORE STANDBY
+          </span>
+
+        </div>
 
       </aside>
 
@@ -171,7 +208,7 @@ app.innerHTML = `
       </span>
 
       <span>
-        ORBITAL SYSTEM / GENERATION 01
+        QUANTUM FIELD / GENERATION 01
       </span>
 
     </footer>
@@ -194,7 +231,23 @@ const fallback =
     '#scene-fallback',
   );
 
-if (!container || !status || !fallback) {
+const activationButton =
+  document.querySelector<HTMLButtonElement>(
+    '#activate-core',
+  );
+
+const interactionStatus =
+  document.querySelector<HTMLElement>(
+    '#interaction-status',
+  );
+
+if (
+  !container ||
+  !status ||
+  !fallback ||
+  !activationButton ||
+  !interactionStatus
+) {
   throw new Error(
     'Required interface elements not found.',
   );
@@ -202,12 +255,46 @@ if (!container || !status || !fallback) {
 
 let engine: GenesisEngine | null = null;
 
+let statusTimeout: number | null = null;
+
+const activateCore = (): void => {
+  if (!engine) {
+    return;
+  }
+
+  engine.activateCore();
+
+  interactionStatus.textContent =
+    'CORE ACTIVATED';
+
+  if (statusTimeout !== null) {
+    window.clearTimeout(statusTimeout);
+  }
+
+  statusTimeout = window.setTimeout(
+    () => {
+      interactionStatus.textContent =
+        'CORE STANDBY';
+
+      statusTimeout = null;
+    },
+    1600,
+  );
+};
+
 try {
   engine = new GenesisEngine(
     container,
   );
 
   engine.start();
+
+  activationButton.disabled = false;
+
+  activationButton.addEventListener(
+    'click',
+    activateCore,
+  );
 
   status.textContent =
     'ENGINE ONLINE';
@@ -218,6 +305,8 @@ try {
   engine?.dispose();
 
   engine = null;
+
+  activationButton.disabled = true;
 
   container.replaceChildren();
 
@@ -231,6 +320,9 @@ try {
   status.dataset.state =
     'offline';
 
+  interactionStatus.textContent =
+    'CORE UNAVAILABLE';
+
   console.error(
     'Genesis engine initialization failed.',
     error,
@@ -239,6 +331,19 @@ try {
 
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    activationButton.removeEventListener(
+      'click',
+      activateCore,
+    );
+
+    if (statusTimeout !== null) {
+      window.clearTimeout(
+        statusTimeout,
+      );
+
+      statusTimeout = null;
+    }
+
     engine?.dispose();
 
     engine = null;
