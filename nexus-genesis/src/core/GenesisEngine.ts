@@ -3,6 +3,7 @@ import {
   AmbientLight,
   Color,
   DirectionalLight,
+  MathUtils,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
@@ -13,23 +14,35 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { EnergyCore } from '../objects/EnergyCore';
 
+import { OrbitalSystem } from '../objects/OrbitalSystem';
+
 export class GenesisEngine {
   private readonly container: HTMLElement;
 
   private readonly scene: Scene;
+
   private readonly camera: PerspectiveCamera;
+
   private readonly renderer: WebGLRenderer;
+
   private readonly controls: OrbitControls;
 
   private readonly energyCore: EnergyCore;
 
+  private readonly orbitalSystem: OrbitalSystem;
+
   private readonly resizeObserver: ResizeObserver;
+
   private readonly motionPreference: MediaQueryList;
 
   private animationFrameId: number | null = null;
+
   private previousFrameTime: number | null = null;
 
+  private fittedDistance = 0;
+
   private running = false;
+
   private disposed = false;
 
   public constructor(container: HTMLElement) {
@@ -51,7 +64,7 @@ export class GenesisEngine {
     this.camera.position.set(
       0,
       0.65,
-      6,
+      8,
     );
 
     this.renderer = new WebGLRenderer({
@@ -90,16 +103,22 @@ export class GenesisEngine {
     );
 
     this.controls.enableDamping = true;
+
     this.controls.dampingFactor = 0.06;
+
     this.controls.enablePan = false;
 
     this.controls.minDistance = 3.8;
-    this.controls.maxDistance = 12;
+
+    this.controls.maxDistance = 16;
 
     this.energyCore = new EnergyCore();
 
+    this.orbitalSystem = new OrbitalSystem();
+
     this.scene.add(
       this.energyCore.group,
+      this.orbitalSystem.group,
     );
 
     this.configureLighting();
@@ -159,25 +178,111 @@ export class GenesisEngine {
     );
   }
 
+  private fitCamera(
+    width: number,
+    height: number,
+  ): void {
+    const verticalHalfFov =
+      MathUtils.degToRad(
+        this.camera.fov / 2,
+      );
+
+    const horizontalHalfFov =
+      Math.atan(
+        Math.tan(verticalHalfFov) *
+        (width / height),
+      );
+
+    const limitingHalfFov = Math.min(
+      verticalHalfFov,
+      horizontalHalfFov,
+    );
+
+    const radius =
+      OrbitalSystem.OUTER_RADIUS;
+
+    const requiredDistance =
+      radius /
+      Math.sin(limitingHalfFov);
+
+    const nextFittedDistance =
+      requiredDistance * 1.12;
+
+    const direction =
+      this.camera.position
+        .clone()
+        .sub(this.controls.target)
+        .normalize();
+
+    const currentDistance =
+      this.camera.position.distanceTo(
+        this.controls.target,
+      );
+
+    const zoomRatio =
+      this.fittedDistance > 0
+        ? currentDistance /
+          this.fittedDistance
+        : 1;
+
+    this.fittedDistance =
+      nextFittedDistance;
+
+    this.controls.minDistance =
+      radius * 1.4;
+
+    this.controls.maxDistance =
+      Math.max(
+        nextFittedDistance * 1.7,
+        this.controls.minDistance + 1,
+      );
+
+    const nextDistance = MathUtils.clamp(
+      nextFittedDistance * zoomRatio,
+      this.controls.minDistance,
+      this.controls.maxDistance,
+    );
+
+    this.camera.position
+      .copy(this.controls.target)
+      .addScaledVector(
+        direction,
+        nextDistance,
+      );
+
+    this.camera.far = Math.max(
+      100,
+      this.controls.maxDistance +
+        radius * 2,
+    );
+
+    this.camera.updateProjectionMatrix();
+
+    this.controls.update();
+  }
+
   private readonly resize = (): void => {
     if (this.disposed) {
       return;
     }
 
-    const width = Math.max(
-      this.container.clientWidth,
-      1,
-    );
+    const width =
+      this.container.clientWidth;
 
-    const height = Math.max(
-      this.container.clientHeight,
-      1,
-    );
+    const height =
+      this.container.clientHeight;
+
+    if (width <= 0 || height <= 0) {
+      return;
+    }
 
     this.camera.aspect =
       width / height;
 
-    this.camera.updateProjectionMatrix();
+    this.fitCamera(
+      width,
+      height,
+    );
 
     this.renderer.setSize(
       width,
@@ -199,18 +304,29 @@ export class GenesisEngine {
     }
 
     const previousTime =
-      this.previousFrameTime ?? currentTime;
+      this.previousFrameTime ??
+      currentTime;
 
     const deltaTime = Math.min(
-      (currentTime - previousTime) / 1000,
+      (currentTime - previousTime) /
+        1000,
       0.05,
     );
 
-    this.previousFrameTime = currentTime;
+    this.previousFrameTime =
+      currentTime;
+
+    const reducedMotion =
+      this.motionPreference.matches;
 
     this.energyCore.update(
       deltaTime,
-      this.motionPreference.matches,
+      reducedMotion,
+    );
+
+    this.orbitalSystem.update(
+      deltaTime,
+      reducedMotion,
     );
 
     this.controls.update();
@@ -226,14 +342,16 @@ export class GenesisEngine {
       );
   };
 
-  private readonly handleVisibilityChange = (): void => {
-    if (document.hidden) {
-      this.stop();
-      return;
-    }
+  private readonly handleVisibilityChange =
+    (): void => {
+      if (document.hidden) {
+        this.stop();
 
-    this.start();
-  };
+        return;
+      }
+
+      this.start();
+    };
 
   public start(): void {
     if (
@@ -245,6 +363,7 @@ export class GenesisEngine {
     }
 
     this.running = true;
+
     this.previousFrameTime = null;
 
     this.animationFrameId =
@@ -255,6 +374,7 @@ export class GenesisEngine {
 
   public stop(): void {
     this.running = false;
+
     this.previousFrameTime = null;
 
     if (this.animationFrameId !== null) {
@@ -283,6 +403,8 @@ export class GenesisEngine {
     this.resizeObserver.disconnect();
 
     this.controls.dispose();
+
+    this.orbitalSystem.dispose();
 
     this.energyCore.dispose();
 

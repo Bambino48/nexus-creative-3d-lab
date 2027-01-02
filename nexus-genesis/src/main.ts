@@ -2,8 +2,12 @@ import './style.css';
 
 import { GenesisEngine } from './core/GenesisEngine';
 
+import { OrbitalSystem } from './objects/OrbitalSystem';
+
 const app =
-  document.querySelector<HTMLDivElement>('#app');
+  document.querySelector<HTMLDivElement>(
+    '#app',
+  );
 
 if (!app) {
   throw new Error(
@@ -57,19 +61,20 @@ app.innerHTML = `
         </p>
 
         <h1 id="experience-title">
-          Energy
-          <span>Core.</span>
+          Orbital
+          <span>System.</span>
         </h1>
 
         <p class="description">
-          Exploring the intersection of
-          real-time graphics, geometry,
-          energy and digital creation.
+          A procedural energy system
+          combining orbital mechanics,
+          geometric structures and
+          real-time digital creation.
         </p>
 
         <div class="experiment-label">
           <span>EXPERIMENT</span>
-          <strong>003</strong>
+          <strong>004</strong>
         </div>
 
       </div>
@@ -80,15 +85,15 @@ app.innerHTML = `
           class="viewport-header"
           aria-hidden="true"
         >
-          <span>CORE VISUALIZATION</span>
-          <span>01 / 04</span>
+          <span>ORBITAL VISUALIZATION</span>
+          <span>GEN / 04</span>
         </div>
 
         <div
           id="scene-container"
           class="scene-container"
           role="img"
-          aria-label="Interactive energy core with concentric luminous geometric layers"
+          aria-label="Three-dimensional energy core surrounded by three inclined orbital rings and animated satellites"
         ></div>
 
         <div
@@ -112,39 +117,47 @@ app.innerHTML = `
 
       <aside
         class="system-panel"
-        aria-label="Energy core configuration"
+        aria-label="Orbital system configuration"
       >
 
         <p class="panel-title">
-          CORE SYSTEM
+          ORBITAL SYSTEM
         </p>
 
         <div class="system-item">
-          <span>GEOMETRIC LAYERS</span>
+          <span>ENERGY LAYERS</span>
           <strong>04</strong>
         </div>
 
         <div class="system-item">
-          <span>ENERGY NODES</span>
-          <strong>64</strong>
+          <span>ORBITAL RINGS</span>
+          <strong>
+            ${String(
+              OrbitalSystem.ORBIT_COUNT,
+            ).padStart(2, '0')}
+          </strong>
         </div>
 
         <div class="system-item">
-          <span>RENDER ENGINE</span>
-          <strong>WebGL</strong>
+          <span>ENERGY SATELLITES</span>
+          <strong>
+            ${OrbitalSystem.SATELLITE_COUNT}
+          </strong>
         </div>
 
         <div class="system-item">
-          <span>VISUAL PROFILE</span>
-          <strong>Genesis</strong>
+          <span>ORBITAL SEGMENTS</span>
+          <strong>
+            ${OrbitalSystem.SEGMENT_COUNT}
+          </strong>
         </div>
 
         <div class="system-divider"></div>
 
         <p class="panel-note">
-          Procedural geometry.
-          Real-time animation.
-          GPU-powered rendering.
+          Independent orbital planes.
+          Procedural trajectories.
+          Real-time GPU rendering.
         </p>
 
       </aside>
@@ -158,7 +171,7 @@ app.innerHTML = `
       </span>
 
       <span>
-        ENERGY CORE / GENERATION 01
+        ORBITAL SYSTEM / GENERATION 01
       </span>
 
     </footer>
@@ -209,6 +222,7 @@ try {
   container.replaceChildren();
 
   container.hidden = true;
+
   fallback.hidden = false;
 
   status.textContent =
